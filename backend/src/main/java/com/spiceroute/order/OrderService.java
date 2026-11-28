@@ -75,6 +75,11 @@ public class OrderService {
                 .orElseThrow(() -> new ResponseStatusException(
                         NOT_FOUND, "No order with id " + orderId));
 
+        if (next == OrderStatus.CANCELLED) {
+            throw new ResponseStatusException(BAD_REQUEST,
+                    "Use DELETE /api/orders/" + orderId + " to cancel an order");
+        }
+
         if (next.ordinal() < order.getStatus().ordinal()) {
             throw new ResponseStatusException(BAD_REQUEST,
                     "Cannot move an order backwards: " + order.getStatus() + " -> " + next);
@@ -87,7 +92,7 @@ public class OrderService {
     }
 
     /**
-     * Cancel an order and remove it entirely.
+     * Mark an order cancelled while retaining it in history.
      *
      * Only while it is still waiting: once the kitchen has started cooking,
      * the food exists and somebody is paying for it. That rule lives here
@@ -106,19 +111,25 @@ public class OrderService {
                             + " and cannot be cancelled");
         }
 
-        orders.delete(order);
-        // The id is all a kitchen screen needs to take the ticket down.
+        order.setStatus(OrderStatus.CANCELLED);
+        orders.save(order);
         events.publish("order-cancelled", orderId);
     }
 
     /** The kitchen board: everything not yet served, oldest ticket first. */
     @Transactional(readOnly = true)
     public List<FoodOrder> activeTickets() {
-        return orders.findByStatusNotOrderByPlacedAtAsc(OrderStatus.SERVED);
+        return orders.findByStatusNotInOrderByPlacedAtAsc(
+                List.of(OrderStatus.SERVED, OrderStatus.CANCELLED));
     }
 
     @Transactional(readOnly = true)
     public List<FoodOrder> history() {
         return orders.findAllByOrderByPlacedAtDesc();
+    }
+
+    @Transactional(readOnly = true)
+    public long cancelledCount() {
+        return orders.countByStatus(OrderStatus.CANCELLED);
     }
 }

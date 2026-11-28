@@ -24,13 +24,15 @@ export const getCategories = () => request('/menu/categories')
 
 export const getActiveOrders = () => request('/orders/active')
 
+export const getCancelledOrderCount = () => request('/orders/cancelled/count')
+
 export const placeOrder = (order) =>
   request('/orders', { method: 'POST', body: JSON.stringify(order) })
 
 export const advanceOrder = (id, status) =>
   request(`/orders/${id}/status/${status}`, { method: 'PATCH' })
 
-/** Cancel an order outright. The server refuses once cooking has started. */
+/** Cancel a waiting order; the server retains it in order history. */
 export const cancelOrder = (id) =>
   request(`/orders/${id}`, { method: 'DELETE' })
 
@@ -44,7 +46,7 @@ export function openOrderStream({ onConnected, onPlaced, onUpdated, onCancelled,
   source.addEventListener('connected', () => onConnected?.())
   source.addEventListener('order-placed', (e) => onPlaced?.(JSON.parse(e.data)))
   source.addEventListener('order-updated', (e) => onUpdated?.(JSON.parse(e.data)))
-  // Cancellation sends only the id -- the order no longer exists to send.
+  // The kitchen only needs the id to remove the ticket from its active view.
   source.addEventListener('order-cancelled', (e) => onCancelled?.(Number(e.data)))
   source.onerror = () => onError?.()
 

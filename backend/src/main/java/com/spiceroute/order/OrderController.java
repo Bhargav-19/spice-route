@@ -46,6 +46,12 @@ public class OrderController {
         return service.history();
     }
 
+    /** GET /api/orders/cancelled/count -- total retained cancellations. */
+    @GetMapping("/cancelled/count")
+    public long cancelledCount() {
+        return service.cancelledCount();
+    }
+
     /** PATCH, not PUT: we are changing one field, not replacing the order. */
     @PatchMapping("/{id}/status/{status}")
     public FoodOrder advance(@PathVariable Long id, @PathVariable OrderStatus status) {
@@ -53,11 +59,10 @@ public class OrderController {
     }
 
     /**
-     * DELETE /api/orders/{id} -- cancel an order.
+     * DELETE /api/orders/{id} -- cancel an order while retaining it in history.
      *
-     * 204 No Content, not 200: the order is gone, so there is nothing
-     * meaningful left to send back. Returning an empty 200 body would only
-     * invite the client to parse it.
+     * 204 No Content: the kitchen only needs the cancellation event to remove
+     * the ticket from its active view.
      */
     @DeleteMapping("/{id}")
     @ResponseStatus(HttpStatus.NO_CONTENT)
