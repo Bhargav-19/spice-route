@@ -47,10 +47,10 @@ public class OrderController {
         return service.history();
     }
 
-    /** GET /api/orders/cancelled/count -- number of orders cancelled so far. */
+    /** GET /api/orders/cancelled/count -- total retained cancellations. */
     @GetMapping("/cancelled/count")
-    public Map<String, Long> cancelledCount() {
-        return Map.of("count", service.cancelledOrderCount());
+    public long cancelledCount() {
+        return service.cancelledCount();
     }
 
     /** PATCH, not PUT: we are changing one field, not replacing the order. */
@@ -60,10 +60,10 @@ public class OrderController {
     }
 
     /**
-     * DELETE /api/orders/{id} -- cancel an order.
+     * DELETE /api/orders/{id} -- cancel an order while retaining it in history.
      *
-     * 204 No Content, not 200: the ticket is removed from active work, and
-     * there is no response body for the client to parse.
+     * 204 No Content: the kitchen only needs the cancellation event to remove
+     * the ticket from its active view.
      */
     @DeleteMapping("/{id}")
     @ResponseStatus(HttpStatus.NO_CONTENT)

@@ -8,7 +8,7 @@ public interface FoodOrderRepository extends JpaRepository<FoodOrder, Long> {
 
     List<FoodOrder> findByStatusNotInOrderByPlacedAtAsc(List<OrderStatus> statuses);
 
-    List<FoodOrder> findByStatusNotOrderByPlacedAtDesc(OrderStatus status);
+    List<FoodOrder> findAllByOrderByPlacedAtDesc();
 
     long countByStatus(OrderStatus status);
 }
