@@ -125,7 +125,12 @@ public class OrderService {
 
     @Transactional(readOnly = true)
     public List<FoodOrder> history() {
-        return orders.findAllByOrderByPlacedAtDesc();
+        return orders.findByStatusNotOrderByPlacedAtDesc(OrderStatus.CANCELLED);
+    }
+
+    @Transactional(readOnly = true)
+    public long cancelledOrderCount() {
+        return orders.countByStatus(OrderStatus.CANCELLED);
     }
 
     @Transactional(readOnly = true)
