@@ -8,5 +8,6 @@ public enum OrderStatus {
     PLACED,
     COOKING,
     READY,
-    SERVED
+    SERVED,
+    CANCELLED
 }

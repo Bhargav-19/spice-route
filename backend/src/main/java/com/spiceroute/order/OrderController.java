@@ -15,6 +15,7 @@ import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.servlet.mvc.method.annotation.SseEmitter;
 
 import java.util.List;
+import java.util.Map;
 
 @RestController
 @RequestMapping("/api/orders")
@@ -46,6 +47,12 @@ public class OrderController {
         return service.history();
     }
 
+    /** GET /api/orders/cancelled/count -- number of orders cancelled so far. */
+    @GetMapping("/cancelled/count")
+    public Map<String, Long> cancelledCount() {
+        return Map.of("count", service.cancelledOrderCount());
+    }
+
     /** PATCH, not PUT: we are changing one field, not replacing the order. */
     @PatchMapping("/{id}/status/{status}")
     public FoodOrder advance(@PathVariable Long id, @PathVariable OrderStatus status) {
@@ -55,9 +62,8 @@ public class OrderController {
     /**
      * DELETE /api/orders/{id} -- cancel an order.
      *
-     * 204 No Content, not 200: the order is gone, so there is nothing
-     * meaningful left to send back. Returning an empty 200 body would only
-     * invite the client to parse it.
+     * 204 No Content, not 200: the ticket is removed from active work, and
+     * there is no response body for the client to parse.
      */
     @DeleteMapping("/{id}")
     @ResponseStatus(HttpStatus.NO_CONTENT)
