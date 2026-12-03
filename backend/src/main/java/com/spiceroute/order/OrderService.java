@@ -8,6 +8,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.server.ResponseStatusException;
 
+import java.util.Comparator;
 import java.util.List;
 
 import static org.springframework.http.HttpStatus.BAD_REQUEST;
@@ -139,7 +140,10 @@ public class OrderService {
 
     @Transactional(readOnly = true)
     public List<FoodOrder> history() {
-        return orders.findByStatusNotOrderByPlacedAtDesc(OrderStatus.CANCELLED);
+        return orders.findByStatusNotInOrderByPlacedAtAsc(List.of(OrderStatus.CANCELLED))
+                .stream()
+                .sorted(Comparator.comparing(FoodOrder::getPlacedAt).reversed())
+                .toList();
     }
 
     @Transactional(readOnly = true)
