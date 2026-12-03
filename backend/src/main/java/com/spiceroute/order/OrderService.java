@@ -2,10 +2,13 @@ package com.spiceroute.order;
 
 import com.spiceroute.menu.MenuItem;
 import com.spiceroute.menu.MenuItemRepository;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.server.ResponseStatusException;
 
+import java.util.Comparator;
 import java.util.List;
 
 import static org.springframework.http.HttpStatus.BAD_REQUEST;
@@ -19,6 +22,8 @@ import static org.springframework.http.HttpStatus.NOT_FOUND;
  */
 @Service
 public class OrderService {
+
+    private static final Logger log = LoggerFactory.getLogger(OrderService.class);
 
     private final FoodOrderRepository orders;
     private final MenuItemRepository menu;
@@ -66,6 +71,8 @@ public class OrderService {
 
         // The kitchen finds out the moment the row is committed.
         events.publish("order-placed", saved);
+        log.info("Order placed orderId={} tableNumber={} itemCount={}",
+                saved.getId(), saved.getTableNumber(), saved.getItemCount());
         return saved;
     }
 
@@ -85,9 +92,12 @@ public class OrderService {
                     "Cannot move an order backwards: " + order.getStatus() + " -> " + next);
         }
 
+        OrderStatus previous = order.getStatus();
         order.setStatus(next);
         FoodOrder saved = orders.save(order);
         events.publish("order-updated", saved);
+        log.info("Order status changed orderId={} previousStatus={} newStatus={}",
+                saved.getId(), previous, next);
         return saved;
     }
 
@@ -106,6 +116,8 @@ public class OrderService {
                         NOT_FOUND, "No order with id " + orderId));
 
         if (order.getStatus() != OrderStatus.PLACED) {
+            log.warn("Order cancellation rejected orderId={} status={}",
+                    orderId, order.getStatus());
             throw new ResponseStatusException(CONFLICT,
                     "Order " + orderId + " is already " + order.getStatus()
                             + " and cannot be cancelled");
@@ -114,6 +126,7 @@ public class OrderService {
         order.setStatus(OrderStatus.CANCELLED);
         orders.save(order);
         events.publish("order-cancelled", orderId);
+        log.info("Order cancelled orderId={}", orderId);
     }
 
     /** The kitchen board: everything not yet served, oldest ticket first. */
@@ -125,7 +138,10 @@ public class OrderService {
 
     @Transactional(readOnly = true)
     public List<FoodOrder> history() {
-        return orders.findByStatusNotOrderByPlacedAtDesc(OrderStatus.CANCELLED);
+        return orders.findByStatusNotInOrderByPlacedAtAsc(List.of(OrderStatus.CANCELLED))
+                .stream()
+                .sorted(Comparator.comparing(FoodOrder::getPlacedAt).reversed())
+                .toList();
     }
 
     @Transactional(readOnly = true)

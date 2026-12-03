@@ -3,6 +3,7 @@
 
 /backend/target/
 /backend/data/
+/backend/ci-logs/
 /frontend/node_modules/
 /frontend/dist/
 

@@ -28,19 +28,24 @@ public class OrderEventPublisher {
         SseEmitter emitter = new SseEmitter(Long.MAX_VALUE);
         emitters.add(emitter);
 
-        emitter.onCompletion(() -> emitters.remove(emitter));
-        emitter.onTimeout(() -> emitters.remove(emitter));
-        emitter.onError(e -> emitters.remove(emitter));
+        emitter.onCompletion(() -> removeEmitter(emitter, "completed"));
+        emitter.onTimeout(() -> removeEmitter(emitter, "timed out"));
+        emitter.onError(e -> {
+            if (emitters.remove(emitter)) {
+                log.warn("Kitchen screen stream failed. Active screens: {}", emitters.size(), e);
+            }
+        });
 
         try {
             // An immediate event so the browser flips to "connected" without waiting
             // for the first real order.
             emitter.send(SseEmitter.event().name("connected").data("kitchen-stream-open"));
+            log.info("Kitchen screen connected. Active screens: {}", emitters.size());
         } catch (IOException e) {
             emitters.remove(emitter);
+            log.warn("Could not initialize kitchen screen stream", e);
         }
 
-        log.info("Kitchen screen connected. Active screens: {}", emitters.size());
         return emitter;
     }
 
@@ -51,12 +56,22 @@ public class OrderEventPublisher {
             } catch (Exception e) {
                 // A screen was closed or the network dropped. Drop it and carry on --
                 // one dead client must never fail the order that triggered the event.
-                emitters.remove(emitter);
+                if (emitters.remove(emitter)) {
+                    log.warn("Kitchen screen removed after event delivery failed eventName={}",
+                            eventName, e);
+                }
             }
         }
     }
 
     public int activeScreens() {
         return emitters.size();
+    }
+
+    private void removeEmitter(SseEmitter emitter, String reason) {
+        if (emitters.remove(emitter)) {
+            log.info("Kitchen screen disconnected reason={} activeScreens={}",
+                    reason, emitters.size());
+        }
     }
 }

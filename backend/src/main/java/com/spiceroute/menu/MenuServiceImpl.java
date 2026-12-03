@@ -1,5 +1,7 @@
 package com.spiceroute.menu;
 
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -18,6 +20,8 @@ import java.util.Optional;
  */
 @Service
 public class MenuServiceImpl implements MenuService {
+
+    private static final Logger log = LoggerFactory.getLogger(MenuServiceImpl.class);
 
     private final MenuItemRepository repository;
 
@@ -61,7 +65,9 @@ public class MenuServiceImpl implements MenuService {
                 request.category(), request.categoryRank(), request.emoji(),
                 request.prepMinutes(), request.vegetarian());
         item.setAvailable(request.available());
-        return repository.save(item);
+        MenuItem saved = repository.save(item);
+        log.info("Menu item created itemId={} category={}", saved.getId(), saved.getCategory());
+        return saved;
     }
 
     @Override
@@ -71,7 +77,9 @@ public class MenuServiceImpl implements MenuService {
                 .orElseThrow(() -> new ResponseStatusException(
                         HttpStatus.NOT_FOUND, "No menu item with id " + id));
         item.replaceWith(request);
-        return repository.save(item);
+        MenuItem saved = repository.save(item);
+        log.info("Menu item replaced itemId={}", saved.getId());
+        return saved;
     }
 
     @Override
@@ -81,6 +89,9 @@ public class MenuServiceImpl implements MenuService {
                 .orElseThrow(() -> new ResponseStatusException(
                         HttpStatus.NOT_FOUND, "No menu item with id " + id));
         item.setAvailable(available);
-        return repository.save(item);
+        MenuItem saved = repository.save(item);
+        log.info("Menu item availability changed itemId={} available={}",
+                saved.getId(), available);
+        return saved;
     }
 }
