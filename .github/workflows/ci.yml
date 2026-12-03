@@ -59,9 +59,25 @@ jobs:
       - name: Compile and package
         working-directory: backend
         run: bash ../.github/scripts/maven-retry.sh --batch-mode --no-transfer-progress clean package -DskipTests
+        env:
+          MAVEN_LOG_FILE: ci-logs/compile-package.log
       - name: Run tests
         working-directory: backend
         run: bash ../.github/scripts/maven-retry.sh --batch-mode --no-transfer-progress test
+        env:
+          MAVEN_LOG_FILE: ci-logs/tests.log
       - name: Generate and enforce JaCoCo coverage
         working-directory: backend
         run: bash ../.github/scripts/maven-retry.sh --batch-mode --no-transfer-progress verify -DskipTests
+        env:
+          MAVEN_LOG_FILE: ci-logs/jacoco-coverage.log
+      - name: Upload JaCoCo report and Maven logs
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: backend-report-and-logs-${{ github.run_id }}
+          path: |
+            backend/target/site/jacoco/
+            backend/ci-logs/
+          if-no-files-found: warn
+          retention-days: 14
