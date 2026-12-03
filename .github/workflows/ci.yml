@@ -58,10 +58,10 @@ jobs:
           cache-dependency-path: backend/pom.xml
       - name: Compile and package
         working-directory: backend
-        run: mvn --batch-mode --no-transfer-progress clean package -DskipTests
+        run: bash ../.github/scripts/maven-retry.sh --batch-mode --no-transfer-progress clean package -DskipTests
       - name: Run tests
         working-directory: backend
-        run: mvn --batch-mode --no-transfer-progress test
+        run: bash ../.github/scripts/maven-retry.sh --batch-mode --no-transfer-progress test
       - name: Generate and enforce JaCoCo coverage
         working-directory: backend
-        run: mvn --batch-mode --no-transfer-progress verify -DskipTests
+        run: bash ../.github/scripts/maven-retry.sh --batch-mode --no-transfer-progress verify -DskipTests
